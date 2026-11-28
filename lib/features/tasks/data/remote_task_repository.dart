@@ -21,4 +21,35 @@ class RemoteTaskRepository implements TaskRepository {
     if (index == -1) return;
     _cache[index] = task;
   }
+
+  @override
+  Future<Task> createTask(
+    String title,
+    String description,
+    String priority,
+  ) async {
+    final response = await _service.createTask(title);
+    final task = Task(
+      id: response.id,
+      title: title,
+      description: description,
+      priority: priority,
+      isCompleted: false,
+      userId: response.userId,
+    );
+    _cache = [..._cache, task];
+    return task;
+  }
+
+  @override
+  Future<void> updateTask(Task task) async {
+    await _service.updateTask(task);
+    save(task);
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    await _service.deleteTask(id);
+    _cache = _cache.where((task) => task.id != id).toList();
+  }
 }

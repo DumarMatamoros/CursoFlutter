@@ -32,15 +32,23 @@ class TaskListScreen extends StatelessWidget {
         onPressed: () async {
           final draft = await context.push<TaskDraft>('/new');
           if (!context.mounted || draft == null) return;
-          final dueDate = draft.dueDate;
-          final dateText = dueDate == null
-              ? ''
-              : ' (fecha límite: ${formatDate(dueDate)})';
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Formulario válido: ${draft.title}$dateText'),
-            ),
-          );
+          try {
+            await context.read<TasksViewModel>().createTask(
+              draft.title,
+              draft.description,
+              draft.priority,
+            );
+            if (context.mounted) {
+              ScaffoldMessenger.of(context)
+                  .showSnackBar(const SnackBar(content: Text('Tarea creada')));
+            }
+          } catch (_) {
+            if (context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('No se pudo crear la tarea')),
+              );
+            }
+          }
         },
       ),
     );

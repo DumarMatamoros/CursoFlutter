@@ -13,6 +13,28 @@ class EmptyTaskRepository implements TaskRepository {
 
   @override
   void save(Task task) {}
+
+  @override
+  Future<Task> createTask(
+    String title,
+    String description,
+    String priority,
+  ) async {
+    return Task(
+      id: 1,
+      title: title,
+      description: description,
+      priority: priority,
+      isCompleted: false,
+      userId: 1,
+    );
+  }
+
+  @override
+  Future<void> updateTask(Task task) async {}
+
+  @override
+  Future<void> deleteTask(int id) async {}
 }
 
 Future<void> openForm(WidgetTester tester) async {
@@ -69,7 +91,8 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Formulario válido: Estudiar Dart'), findsOneWidget);
+    expect(find.text('Tarea creada'), findsOneWidget);
+    expect(find.text('Estudiar Dart'), findsOneWidget); // ya está en la lista
     expect(find.text('Nueva tarea'), findsOneWidget); // solo el FAB
   });
 
@@ -86,10 +109,7 @@ void main() {
     await tester.tap(find.text('Guardar'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('Formulario válido: Entregar informe (fecha límite:'),
-      findsOneWidget,
-    );
+    expect(find.text('Tarea creada'), findsOneWidget);
   });
 
   testWidgets('Volver sin guardar no muestra ningún mensaje', (tester) async {
@@ -98,7 +118,7 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Formulario válido'), findsNothing);
+    expect(find.text('Tarea creada'), findsNothing);
     expect(find.text('Todavía no hay tareas para mostrar.'), findsOneWidget);
   });
 }

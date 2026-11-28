@@ -25,6 +25,16 @@ class FakeTaskRepository implements TaskRepository {
 
   @override
   void save(Task task) {}
+
+  @override
+  Future<Task> createTask(String title, String description, String priority) =>
+      throw UnimplementedError();
+
+  @override
+  Future<void> updateTask(Task task) async {}
+
+  @override
+  Future<void> deleteTask(int id) async {}
 }
 
 const sampleTask = Task(
