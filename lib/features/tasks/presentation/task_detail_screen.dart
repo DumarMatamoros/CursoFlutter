@@ -34,8 +34,20 @@ class TaskDetailScreen extends StatelessWidget {
                 Text('Usuario: ${task.userId}'),
                 const SizedBox(height: 24),
                 ElevatedButton(
-                  onPressed: () {
-                    context.read<TasksViewModel>().toggleCompleted(task.id);
+                  onPressed: () async {
+                    try {
+                      await context.read<TasksViewModel>().toggleCompleted(
+                        task.id,
+                      );
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('No se pudo cambiar el estado'),
+                          ),
+                        );
+                      }
+                    }
                   },
                   child: Text(
                     task.isCompleted
@@ -46,33 +58,11 @@ class TaskDetailScreen extends StatelessWidget {
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () async {
-                    final controller = TextEditingController(text: task.title);
                     final newTitle = await showDialog<String>(
                       context: context,
-                      builder: (dialogContext) => AlertDialog(
-                        title: const Text('Editar título'),
-                        content: TextField(
-                          controller: controller,
-                          decoration: const InputDecoration(
-                            labelText: 'Título',
-                          ),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dialogContext),
-                            child: const Text('Cancelar'),
-                          ),
-                          FilledButton(
-                            onPressed: () => Navigator.pop(
-                              dialogContext,
-                              controller.text.trim(),
-                            ),
-                            child: const Text('Guardar'),
-                          ),
-                        ],
-                      ),
+                      builder: (_) =>
+                          _EditTitleDialog(initialTitle: task.title),
                     );
-                    controller.dispose();
                     if (!context.mounted ||
                         newTitle == null ||
                         newTitle.length < 3) {
@@ -138,6 +128,50 @@ class TaskDetailScreen extends StatelessWidget {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// Diálogo con su propio controller: se libera en dispose(), cuando el diálogo
+/// ya terminó de cerrarse, y no mientras su animación de salida lo sigue usando.
+class _EditTitleDialog extends StatefulWidget {
+  const _EditTitleDialog({required this.initialTitle});
+
+  final String initialTitle;
+
+  @override
+  State<_EditTitleDialog> createState() => _EditTitleDialogState();
+}
+
+class _EditTitleDialogState extends State<_EditTitleDialog> {
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialTitle,
+  );
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Editar título'),
+      content: TextField(
+        controller: _controller,
+        decoration: const InputDecoration(labelText: 'Título'),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Guardar'),
+        ),
+      ],
     );
   }
 }

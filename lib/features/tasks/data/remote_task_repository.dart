@@ -29,8 +29,11 @@ class RemoteTaskRepository implements TaskRepository {
     String priority,
   ) async {
     final response = await _service.createTask(title);
+    // JSONPlaceholder responde siempre id 201: si ya existe, se usa el siguiente
+    // libre para que cada tarea creada tenga un id único en la lista.
+    final maxId = _cache.fold(0, (max, item) => item.id > max ? item.id : max);
     final task = Task(
-      id: response.id,
+      id: response.id > maxId ? response.id : maxId + 1,
       title: title,
       description: description,
       priority: priority,

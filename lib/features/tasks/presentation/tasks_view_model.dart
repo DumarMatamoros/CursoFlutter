@@ -44,16 +44,11 @@ class TasksViewModel extends ChangeNotifier {
     return null;
   }
 
-  void toggleCompleted(int id) {
-    final index = _tasks.indexWhere((task) => task.id == id);
-    if (index == -1) return;
-
-    final updated = _tasks[index].copyWith(
-      isCompleted: !_tasks[index].isCompleted,
-    );
-    _tasks = [..._tasks]..[index] = updated;
-    _repository.save(updated);
-    notifyListeners();
+  /// Cambia el estado con un PATCH; la lista solo cambia si la API responde.
+  Future<void> toggleCompleted(int id) async {
+    final task = findTask(id);
+    if (task == null) return;
+    await updateTask(task.copyWith(isCompleted: !task.isCompleted));
   }
 
   Future<void> createTask(

@@ -36,7 +36,10 @@ samples, guidance on mobile development, and a full API reference.
 5. Como estudiante, quiero eliminar una tarea terminada para limpiar la lista.
    - Criterio: después de confirmar, la tarea desaparece de la lista.
 
-Las historias 1 y 2 ya están implementadas. La 3 tiene el formulario validado (sesión 9) y se completará al conectar el `POST` en la sesión 10; la 4 y la 5 se implementarán en sesiones posteriores.
+Las cinco historias están implementadas: la 1 y la 2 desde las sesiones 7 y 8,
+y la 3, 4 y 5 desde la sesión 10 (ver [Crear, editar y eliminar tareas](#crear-editar-y-eliminar-tareas)).
+La historia 4 permite editar el título y el estado; la descripción y la
+prioridad todavía no se pueden editar.
 
 ### Modelo de datos
 
@@ -64,7 +67,8 @@ Las historias 1 y 2 ya están implementadas. La 3 tiene el formulario validado (
 ### Pantallas previstas
 
 - **Lista:** tarjetas de tareas y acción para crear.
-- **Detalle:** información completa y futuras acciones de editar o eliminar.
+- **Detalle:** información completa y acciones para cambiar el estado, editar
+  el título y eliminar.
 - **Formulario:** campos de título, descripción y prioridad.
 
 ### Requisitos no funcionales
@@ -99,9 +103,9 @@ Desde la sesión 7, TaskFlow lee sus tareas de la API pública de práctica
 - **Valores que completa TaskFlow:** la API no envía `description` ni
   `priority`, así que `Task.fromJson` usa los valores de ejemplo
   `"Tarea de ejemplo obtenida de la API (API)"` y `"Media (API)"`.
-- **Marcar como completada es solo local:** el cambio se guarda en una copia en
-  memoria de `RemoteTaskRepository`; no se envía a la API y se pierde al
-  reiniciar la app.
+- **Marcar como completada envía un `PATCH`** desde la sesión 10 (antes era
+  solo local). Como JSONPlaceholder no guarda cambios, el estado vuelve al
+  original al recargar.
 
 Flujo: `main` → `TasksViewModel` → `RemoteTaskRepository` → `TaskApiService`
 → Dio `GET` → `Task.fromJson` → `notifyListeners` → lista y detalle.
@@ -132,8 +136,8 @@ resultado de `TasksViewModel.loadTasks()`:
 
 Desde la sesión 9, el botón **Nueva tarea** de la lista abre `/new`
 (`TaskFormScreen`). Al guardar, el formulario devuelve un `TaskDraft` a la
-lista, que muestra el mensaje "Formulario válido: …". **Todavía no se envía
-nada a la API**; el `POST` se conectará en la sesión 10.
+lista. Desde la sesión 10, la lista envía un `POST` con ese borrador y muestra
+"Tarea creada" (ver la sección siguiente).
 
 | Campo           | Regla                                   | Mensaje si no se cumple                                            |
 |-----------------|-----------------------------------------|--------------------------------------------------------------------|
@@ -145,8 +149,53 @@ nada a la API**; el `POST` se conectará en la sesión 10.
 - Los errores se muestran al tocar **Guardar** y, después, mientras se escribe
   (`AutovalidateMode.onUserInteraction`).
 - El título y la descripción se guardan sin espacios al inicio ni al final.
-- La fecha se elige con `showDatePicker` y se muestra como `dd/mm/aaaa`; si se
-  eligió, también aparece en el mensaje de vuelta.
+- La fecha se elige con `showDatePicker` y se muestra como `dd/mm/aaaa` en el
+  formulario. **No se guarda en la tarea:** `Task` no tiene ese campo y la API
+  no lo acepta.
 - Volver con la flecha atrás descarta el formulario sin mostrar mensaje.
 - **Pruebas:** `test/task_form_test.dart` comprueba título vacío, título de 2
   caracteres, formulario válido, fecha opcional y volver sin guardar.
+
+## Crear, editar y eliminar tareas
+
+Desde la sesión 10, TaskFlow completa el CRUD con JSONPlaceholder:
+
+| Operación         | Dónde se inicia                              | Petición                 | Cuerpo JSON enviado                          | Mensaje de éxito      | Mensaje de error                 |
+|-------------------|----------------------------------------------|--------------------------|----------------------------------------------|-----------------------|----------------------------------|
+| Crear             | **Nueva tarea** → formulario → **Guardar**   | `POST /todos`            | `{"title", "completed": false, "userId": 2}` | "Tarea creada"        | "No se pudo crear la tarea"      |
+| Editar título     | Detalle → **Editar título** → **Guardar**    | `PATCH /todos/:id`       | `{"title", "completed"}`                     | "Tarea actualizada"   | "No se pudo actualizar"          |
+| Cambiar estado    | Detalle → **Marcar como completada/pendiente** | `PATCH /todos/:id`     | `{"title", "completed"}`                     | (el estado cambia)    | "No se pudo cambiar el estado"   |
+| Eliminar          | Detalle → **Eliminar tarea** → confirmar     | `DELETE /todos/:id`      | —                                            | vuelve a la lista     | "No se pudo eliminar la tarea"   |
+
+> **JSONPlaceholder simula las escrituras.** Responde a `POST`, `PATCH` y
+> `DELETE` como si guardara los cambios, pero no los conserva: al tocar
+> **Actualizar** o reiniciar la app vuelven las 20 tareas originales. Los
+> cambios solo viven en la memoria de `RemoteTaskRepository` y del ViewModel
+> hasta la siguiente recarga.
+
+- **Éxito solo después de la respuesta:** cada SnackBar de éxito se muestra
+  después del `await`. Si Dio lanza una excepción, la lista no cambia y se ve
+  el mensaje de error.
+- **Solo se envían los campos que la API conoce:** `title`, `completed` y
+  `userId`. La descripción y la prioridad se guardan solo en la app.
+- **Ids únicos:** JSONPlaceholder responde `id: 201` a todo `POST`.
+  `RemoteTaskRepository.createTask` usa el siguiente id libre (202, 203…) si
+  el 201 ya existe, para que dos tareas nuevas no se confundan al abrirlas o
+  borrarlas.
+- **Confirmación antes de borrar:** el diálogo "¿Eliminar …?" tiene
+  **Cancelar** y **Eliminar**; solo con **Eliminar** se envía el `DELETE`.
+- **Título editado:** se ignora si tiene menos de 3 caracteres o si se cancela
+  el diálogo.
+- **Pruebas:** `test/task_crud_test.dart` comprueba crear, editar y eliminar,
+  que un fallo nunca muestre éxito y que dos `POST` con id 201 terminen con
+  ids distintos.
+
+### Evidencia
+
+Capturas en `docs/capturas/sesion-10/`:
+
+| Operación | Antes | Después |
+|-----------|-------|---------|
+| Crear     | ![Lista antes de crear](docs/capturas/sesion-10/crear-antes.png) | ![Lista con la tarea creada](docs/capturas/sesion-10/crear-despues.png) |
+| Editar    | ![Detalle antes de editar](docs/capturas/sesion-10/editar-antes.png) | ![Detalle con el título nuevo](docs/capturas/sesion-10/editar-despues.png) |
+| Eliminar  | ![Diálogo de confirmación](docs/capturas/sesion-10/eliminar-antes.png) | ![Lista sin la tarea](docs/capturas/sesion-10/eliminar-despues.png) |
