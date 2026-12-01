@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:taskflow/app/taskflow_app.dart';
+import 'package:taskflow/core/task_failure.dart';
 import 'package:taskflow/features/tasks/data/local_task_repository.dart';
 import 'package:taskflow/features/tasks/data/remote_task_repository.dart';
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
@@ -9,18 +10,20 @@ import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
+const serverError = 'El servidor respondió con error 500: inténtalo más tarde.';
+
 /// Repositorio que carga las tareas locales pero falla en toda escritura,
-/// como si la API respondiera con error.
+/// como si la API respondiera con HTTP 500.
 class FailingWritesRepository extends LocalTaskRepository {
   @override
   Future<Task> createTask(String title, String description, String priority) =>
-      throw Exception('HTTP 500');
+      throw const TaskFailure(serverError);
 
   @override
-  Future<void> updateTask(Task task) => throw Exception('HTTP 500');
+  Future<void> updateTask(Task task) => throw const TaskFailure(serverError);
 
   @override
-  Future<void> deleteTask(int id) => throw Exception('HTTP 500');
+  Future<void> deleteTask(int id) => throw const TaskFailure(serverError);
 }
 
 /// Service falso que imita a JSONPlaceholder: todo POST responde id 201.
@@ -96,8 +99,16 @@ void main() {
       await openApp(tester, FailingWritesRepository());
       await createFromForm(tester, 'Tarea que falla');
 
-      expect(find.text('No se pudo crear la tarea'), findsOneWidget);
+      expect(
+        find.text('No se pudo crear la tarea. $serverError'),
+        findsOneWidget,
+      );
       expect(find.text('Tarea creada'), findsNothing);
+      // El formulario sigue abierto con el título escrito para reintentar.
+      expect(find.text('Tarea que falla'), findsOneWidget);
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       expect(find.byType(ListTile), findsNWidgets(5));
     });
 
@@ -144,7 +155,7 @@ void main() {
       await openDetail(tester, pendingTitle);
       await editTitle(tester, 'Título que falla');
 
-      expect(find.text('No se pudo actualizar'), findsOneWidget);
+      expect(find.text('No se pudo actualizar. $serverError'), findsOneWidget);
       expect(find.text('Tarea actualizada'), findsNothing);
       expect(find.text(pendingTitle), findsOneWidget);
     });
@@ -156,7 +167,10 @@ void main() {
       await openDetail(tester, pendingTitle);
       await tapButton(tester, 'Marcar como completada');
 
-      expect(find.text('No se pudo cambiar el estado'), findsOneWidget);
+      expect(
+        find.text('No se pudo cambiar el estado. $serverError'),
+        findsOneWidget,
+      );
       expect(find.text('Estado: pendiente'), findsOneWidget);
     });
   });
@@ -196,7 +210,10 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Eliminar'));
       await tester.pumpAndSettle();
 
-      expect(find.text('No se pudo eliminar la tarea'), findsOneWidget);
+      expect(
+        find.text('No se pudo eliminar la tarea. $serverError'),
+        findsOneWidget,
+      );
       expect(find.text('Detalle de tarea'), findsOneWidget);
     });
   });

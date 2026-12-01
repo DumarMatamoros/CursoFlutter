@@ -51,27 +51,36 @@ class TasksViewModel extends ChangeNotifier {
   }
 
   /// Cambia el estado con un PATCH; la lista solo cambia si la API responde.
-  Future<void> toggleCompleted(int id) async {
+  Future<bool> toggleCompleted(int id) async {
     final task = findTask(id);
-    if (task == null) return;
-    await updateTask(task.copyWith(isCompleted: !task.isCompleted));
+    if (task == null) return false;
+    return updateTask(task.copyWith(isCompleted: !task.isCompleted));
   }
 
   /// Ejecuta una acción de guardado una sola vez: mientras espera, [isSaving]
   /// es `true` y los botones se deshabilitan para no repetir la petición.
-  Future<void> _save(Future<void> Function() action) async {
-    if (_isSaving) return;
+  ///
+  /// Devuelve `false` si ya había otro guardado en curso (no se hizo nada).
+  /// Si la acción falla lanza siempre un [TaskFailure] con un mensaje útil.
+  Future<bool> _save(Future<void> Function() action) async {
+    if (_isSaving) return false;
     _isSaving = true;
     notifyListeners();
     try {
       await action();
+      return true;
+    } on TaskFailure {
+      rethrow;
+    } catch (error) {
+      debugPrint('Error al guardar: $error');
+      throw const TaskFailure('Ocurrió un problema inesperado.');
     } finally {
       _isSaving = false;
       notifyListeners();
     }
   }
 
-  Future<void> createTask(String title, String description, String priority) {
+  Future<bool> createTask(String title, String description, String priority) {
     return _save(() async {
       final created = await _repository.createTask(
         title,
@@ -82,7 +91,7 @@ class TasksViewModel extends ChangeNotifier {
     });
   }
 
-  Future<void> updateTask(Task task) {
+  Future<bool> updateTask(Task task) {
     return _save(() async {
       await _repository.updateTask(task);
       _tasks = [
@@ -92,7 +101,7 @@ class TasksViewModel extends ChangeNotifier {
     });
   }
 
-  Future<void> deleteTask(int id) {
+  Future<bool> deleteTask(int id) {
     return _save(() async {
       await _repository.deleteTask(id);
       _tasks = _tasks.where((task) => task.id != id).toList();

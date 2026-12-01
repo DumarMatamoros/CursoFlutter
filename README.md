@@ -135,9 +135,10 @@ resultado de `TasksViewModel.loadTasks()`:
 ## Formulario de nueva tarea
 
 Desde la sesión 9, el botón **Nueva tarea** de la lista abre `/new`
-(`TaskFormScreen`). Al guardar, el formulario devuelve un `TaskDraft` a la
-lista. Desde la sesión 10, la lista envía un `POST` con ese borrador y muestra
-"Tarea creada" (ver la sección siguiente).
+(`TaskFormScreen`). Desde la sesión 10, **Guardar** envía un `POST` y la lista
+muestra "Tarea creada" (ver la sección siguiente). Desde la sesión 11 el `POST`
+se hace desde el propio formulario: solo vuelve a la lista cuando la API
+respondió bien, y si falla se queda abierto con los datos escritos.
 
 | Campo           | Regla                                   | Mensaje si no se cumple                                            |
 |-----------------|-----------------------------------------|--------------------------------------------------------------------|
@@ -199,3 +200,65 @@ Capturas en `docs/capturas/sesion-10/`:
 | Crear     | ![Lista antes de crear](docs/capturas/sesion-10/crear-antes.png) | ![Lista con la tarea creada](docs/capturas/sesion-10/crear-despues.png) |
 | Editar    | ![Detalle antes de editar](docs/capturas/sesion-10/editar-antes.png) | ![Detalle con el título nuevo](docs/capturas/sesion-10/editar-despues.png) |
 | Eliminar  | ![Diálogo de confirmación](docs/capturas/sesion-10/eliminar-antes.png) | ![Lista sin la tarea](docs/capturas/sesion-10/eliminar-despues.png) |
+
+## Manejo de errores
+
+Desde la sesión 11, ningún error técnico llega a la pantalla. Cada petición
+pasa por `RemoteTaskRepository._guard`, que traduce la excepción de Dio a un
+`TaskFailure` (`lib/core/task_failure.dart`) con un mensaje comprensible; el
+detalle técnico solo se escribe en la consola con `debugPrint`.
+
+| Situación                       | Cómo se detecta                                   | Mensaje                                                      |
+|---------------------------------|---------------------------------------------------|--------------------------------------------------------------|
+| Sin internet                    | `DioException` **sin** respuesta HTTP             | "Revisa tu conexión a internet."                             |
+| Espera agotada                  | `connectionTimeout`, `sendTimeout`, `receiveTimeout` (10 s) | "El servidor tardó demasiado."                     |
+| Ruta inexistente                | Respuesta HTTP `404`                              | "El servidor respondió con error 404: no encontró el recurso." |
+| Fallo del servidor              | Respuesta HTTP `5xx`                              | "El servidor respondió con error 5xx: inténtalo más tarde."  |
+| Otra respuesta HTTP             | Respuesta HTTP `4xx`                              | "El servidor respondió con error 4xx."                       |
+| JSON inesperado                 | `FormatException`                                 | "La API devolvió datos inesperados."                         |
+| Cualquier otro error            | `catch` genérico del ViewModel                    | "Ocurrió un problema inesperado."                            |
+
+- **Red vs. respuesta HTTP:** si Dio recibió un código de estado, el problema
+  está en la petición o en el servidor; si no hubo respuesta, la petición no
+  llegó (sin conexión). Por eso los mensajes son distintos.
+- **Aplica a todo el CRUD:** cargar, crear, editar, cambiar el estado y
+  eliminar usan la misma traducción. En las escrituras el SnackBar dice qué
+  falló y por qué, por ejemplo "No se pudo eliminar la tarea. Revisa tu
+  conexión a internet.".
+- **Recuperarse al cargar:** el error se muestra con el botón **Reintentar**
+  (estado de la sesión 8); al volver la conexión, la lista aparece sin
+  reiniciar la app.
+- **Sin envíos repetidos:** `TasksViewModel.isSaving` es `true` mientras
+  espera un `POST`, `PATCH` o `DELETE`. Mientras tanto **Guardar** muestra
+  "Guardando…" con un indicador y queda deshabilitado, el detalle muestra una
+  barra de progreso y deshabilita sus botones, y **Nueva tarea** también se
+  deshabilita. Si igual llega una segunda acción, el ViewModel la ignora.
+  `isSaving` vuelve a `false` en el `finally`, así que ningún botón queda
+  bloqueado después de un error.
+- **Sin pérdida de datos:** si el `POST` falla, el formulario sigue abierto con
+  lo escrito; se corrige la conexión y se vuelve a tocar **Guardar**. Mientras
+  se guarda no se puede salir con la flecha atrás.
+- **Sin carga permanente:** `isLoading` también se apaga en el `finally`, falle
+  o no la petición.
+- **Pruebas:** `test/task_errors_test.dart` comprueba cada traducción de
+  error, el mensaje genérico, que un segundo guardado no repita la petición,
+  que **Guardar** se deshabilite mientras espera, error → **Reintentar** →
+  recuperación, y que un `POST` fallido conserve los datos y se pueda
+  reintentar.
+
+### Cómo se provocaron los errores para la evidencia
+
+1. **Sin conexión:** modo avión en el emulador y tocar el botón de actualizar
+   de la barra.
+2. **Respuesta del servidor:** cambiar temporalmente `'/todos'` por
+   `'/ruta-inexistente'` en `TaskApiService.getTasks` (responde `404`) y
+   restaurarlo después.
+3. **Recuperación:** desactivar el modo avión y tocar **Reintentar**.
+
+### Evidencia
+
+Capturas en `docs/capturas/sesion-11/`:
+
+| Error de conexión | Error del servidor (404) | Recuperación |
+|-------------------|--------------------------|--------------|
+| ![Mensaje sin internet con Reintentar](docs/capturas/sesion-11/error-conexion.png) | ![Mensaje de error 404](docs/capturas/sesion-11/error-servidor.png) | ![Lista recuperada tras Reintentar](docs/capturas/sesion-11/recuperacion.png) |

@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+
+import '../../../core/task_failure.dart';
+import 'tasks_view_model.dart';
 
 class TaskDraft {
   const TaskDraft(this.title, this.description, this.priority, {this.dueDate});
@@ -83,7 +87,9 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     if (picked != null) setState(() => _dueDate = picked);
   }
 
-  void _submit() {
+  /// Valida, envía el POST y solo vuelve a la lista si la API respondió bien.
+  /// Si falla, el formulario sigue abierto con los datos para reintentar.
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
     final draft = TaskDraft(
@@ -92,75 +98,107 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       _priority,
       dueDate: _dueDate,
     );
-    context.pop(draft);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final saved = await context.read<TasksViewModel>().createTask(
+        draft.title,
+        draft.description,
+        draft.priority,
+      );
+      if (saved && mounted) context.pop(draft);
+    } on TaskFailure catch (failure) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('No se pudo crear la tarea. ${failure.message}'),
+          ),
+        );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final dueDate = _dueDate;
+    final isSaving = context.watch<TasksViewModel>().isSaving;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nueva tarea')),
-      body: Form(
-        key: _formKey,
-        autovalidateMode: AutovalidateMode.onUserInteraction,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              controller: _title,
-              decoration: const InputDecoration(
-                labelText: 'Título',
-                hintText: 'Ej.: Entregar informe de laboratorio',
+    // Mientras se envía el POST no se puede salir: así no se pierde la
+    // respuesta ni se crea la tarea "a escondidas".
+    return PopScope(
+      canPop: !isSaving,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Nueva tarea')),
+        body: Form(
+          key: _formKey,
+          autovalidateMode: AutovalidateMode.onUserInteraction,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                controller: _title,
+                decoration: const InputDecoration(
+                  labelText: 'Título',
+                  hintText: 'Ej.: Entregar informe de laboratorio',
+                ),
+                maxLength: TaskFormScreen.titleMaxLength,
+                textInputAction: TextInputAction.next,
+                validator: _validateTitle,
               ),
-              maxLength: TaskFormScreen.titleMaxLength,
-              textInputAction: TextInputAction.next,
-              validator: _validateTitle,
-            ),
-            TextFormField(
-              controller: _description,
-              decoration: const InputDecoration(
-                labelText: 'Descripción (opcional)',
+              TextFormField(
+                controller: _description,
+                decoration: const InputDecoration(
+                  labelText: 'Descripción (opcional)',
+                ),
+                maxLines: 3,
+                maxLength: TaskFormScreen.descriptionMaxLength,
+                validator: _validateDescription,
               ),
-              maxLines: 3,
-              maxLength: TaskFormScreen.descriptionMaxLength,
-              validator: _validateDescription,
-            ),
-            DropdownButtonFormField<String>(
-              initialValue: _priority,
-              decoration: const InputDecoration(labelText: 'Prioridad'),
-              items: const [
-                DropdownMenuItem(value: 'Alta', child: Text('Alta')),
-                DropdownMenuItem(value: 'Media', child: Text('Media')),
-                DropdownMenuItem(value: 'Baja', child: Text('Baja')),
-              ],
-              validator: (value) =>
-                  value == null ? 'Elige una prioridad para la tarea.' : null,
-              onChanged: (value) =>
-                  setState(() => _priority = value ?? 'Media'),
-            ),
-            const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.event),
-              title: Text(
-                dueDate == null
-                    ? 'Sin fecha límite'
-                    : 'Fecha límite: ${formatDate(dueDate)}',
+              DropdownButtonFormField<String>(
+                initialValue: _priority,
+                decoration: const InputDecoration(labelText: 'Prioridad'),
+                items: const [
+                  DropdownMenuItem(value: 'Alta', child: Text('Alta')),
+                  DropdownMenuItem(value: 'Media', child: Text('Media')),
+                  DropdownMenuItem(value: 'Baja', child: Text('Baja')),
+                ],
+                validator: (value) =>
+                    value == null ? 'Elige una prioridad para la tarea.' : null,
+                onChanged: (value) =>
+                    setState(() => _priority = value ?? 'Media'),
               ),
-              subtitle: const Text('Opcional'),
-              trailing: dueDate == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Quitar fecha',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () => setState(() => _dueDate = null),
-                    ),
-              onTap: _pickDueDate,
-            ),
-            const SizedBox(height: 24),
-            FilledButton(onPressed: _submit, child: const Text('Guardar')),
-          ],
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event),
+                title: Text(
+                  dueDate == null
+                      ? 'Sin fecha límite'
+                      : 'Fecha límite: ${formatDate(dueDate)}',
+                ),
+                subtitle: const Text('Opcional'),
+                trailing: dueDate == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Quitar fecha',
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => setState(() => _dueDate = null),
+                      ),
+                onTap: _pickDueDate,
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                // Deshabilitado mientras espera la respuesta: evita POST dobles.
+                onPressed: isSaving ? null : _submit,
+                icon: isSaving
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(isSaving ? 'Guardando…' : 'Guardar'),
+              ),
+            ],
+          ),
         ),
       ),
     );

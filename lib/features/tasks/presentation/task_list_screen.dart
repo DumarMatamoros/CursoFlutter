@@ -33,28 +33,13 @@ class TaskListScreen extends StatelessWidget {
         onPressed: viewModel.isSaving
             ? null
             : () async {
+                // El formulario hace el POST y solo devuelve el borrador
+                // cuando la tarea ya se creó.
                 final draft = await context.push<TaskDraft>('/new');
                 if (!context.mounted || draft == null) return;
-                try {
-                  await context.read<TasksViewModel>().createTask(
-                    draft.title,
-                    draft.description,
-                    draft.priority,
-                  );
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tarea creada')),
-                    );
-                  }
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('No se pudo crear la tarea'),
-                      ),
-                    );
-                  }
-                }
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(const SnackBar(content: Text('Tarea creada')));
               },
       ),
     );

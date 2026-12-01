@@ -2,7 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/task_failure.dart';
 import 'tasks_view_model.dart';
+
+/// Muestra qué acción falló y por qué, con el mensaje de [TaskFailure].
+void _showFailure(BuildContext context, String action, TaskFailure failure) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text('$action. ${failure.message}')));
+}
 
 class TaskDetailScreen extends StatelessWidget {
   const TaskDetailScreen({super.key, required this.taskId});
@@ -22,6 +30,11 @@ class TaskDetailScreen extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.all(24),
               children: [
+                // Indica que hay una petición en curso; los botones esperan.
+                if (isSaving) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 16),
+                ],
                 Text(
                   task.title,
                   style: Theme.of(context).textTheme.headlineSmall,
@@ -43,14 +56,13 @@ class TaskDetailScreen extends StatelessWidget {
                             await context
                                 .read<TasksViewModel>()
                                 .toggleCompleted(task.id);
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('No se pudo cambiar el estado'),
-                                ),
-                              );
-                            }
+                          } on TaskFailure catch (failure) {
+                            if (!context.mounted) return;
+                            _showFailure(
+                              context,
+                              'No se pudo cambiar el estado',
+                              failure,
+                            );
                           }
                         },
                   child: Text(
@@ -75,24 +87,25 @@ class TaskDetailScreen extends StatelessWidget {
                             return;
                           }
                           try {
-                            await context.read<TasksViewModel>().updateTask(
-                              task.copyWith(title: newTitle),
+                            final saved = await context
+                                .read<TasksViewModel>()
+                                .updateTask(task.copyWith(title: newTitle));
+                            if (saved && context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Tarea actualizada'),
+                                  ),
+                                );
+                            }
+                          } on TaskFailure catch (failure) {
+                            if (!context.mounted) return;
+                            _showFailure(
+                              context,
+                              'No se pudo actualizar',
+                              failure,
                             );
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('Tarea actualizada'),
-                                ),
-                              );
-                            }
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('No se pudo actualizar'),
-                                ),
-                              );
-                            }
                           }
                         },
                   child: const Text('Editar título'),
@@ -123,18 +136,17 @@ class TaskDetailScreen extends StatelessWidget {
                           );
                           if (confirmed != true || !context.mounted) return;
                           try {
-                            await context.read<TasksViewModel>().deleteTask(
-                              task.id,
+                            final deleted = await context
+                                .read<TasksViewModel>()
+                                .deleteTask(task.id);
+                            if (deleted && context.mounted) context.pop();
+                          } on TaskFailure catch (failure) {
+                            if (!context.mounted) return;
+                            _showFailure(
+                              context,
+                              'No se pudo eliminar la tarea',
+                              failure,
                             );
-                            if (context.mounted) context.pop();
-                          } catch (_) {
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
-                                  content: Text('No se pudo eliminar la tarea'),
-                                ),
-                              );
-                            }
                           }
                         },
                   child: const Text('Eliminar tarea'),
