@@ -262,3 +262,61 @@ Capturas en `docs/capturas/sesion-11/`:
 | Error de conexión | Error del servidor (404) | Recuperación |
 |-------------------|--------------------------|--------------|
 | ![Mensaje sin internet con Reintentar](docs/capturas/sesion-11/error-conexion.png) | ![Mensaje de error 404](docs/capturas/sesion-11/error-servidor.png) | ![Lista recuperada tras Reintentar](docs/capturas/sesion-11/recuperacion.png) |
+
+## Pruebas automatizadas
+
+Desde la sesión 12 el flujo esencial de tareas tiene pruebas repetibles que
+**no consultan internet**: en vez del `RemoteTaskRepository` usan
+`test/fake_task_repository.dart`, un repositorio en memoria que cumple el
+mismo contrato `TaskRepository`. `FailingTaskRepository` falla las primeras
+cargas para simular un error y después responde normalmente.
+
+| Riesgo que cubre            | Archivo                           | Qué comprueba |
+|-----------------------------|-----------------------------------|---------------|
+| JSON de la API              | `test/task_model_test.dart`       | `completed` se convierte a `isCompleted`, los campos ausentes reciben valores por defecto, se conservan los campos propios, `isCompleted` manda sobre `completed`, un tipo incorrecto falla y `copyWith` solo cambia lo indicado. |
+| Estado del ViewModel        | `test/tasks_view_model_test.dart` | Lista vacía sin error, mensaje genérico o el de `TaskFailure` cuando la carga falla, `isLoading` pasa a `true` y vuelve a `false` avisando a la vista, reintentar limpia el error, y crear, cambiar estado, editar y eliminar actualizan la lista. |
+| Validación del formulario   | `test/task_widgets_test.dart`     | Título vacío o solo con espacios, título muy corto, límite de 60 caracteres y que un título válido se guarde y aparezca en la lista. |
+| Carga o error de la lista   | `test/task_widgets_test.dart`     | Estado vacío, tareas cargadas con prioridad e ícono de estado, y error → **Reintentar** → recuperación. |
+
+Las pruebas de sesiones anteriores (`widget_test.dart`, `task_form_test.dart`,
+`task_list_states_test.dart`, `task_crud_test.dart` y `task_errors_test.dart`)
+siguen pasando.
+
+```bash
+flutter test
+```
+
+### Evidencia
+
+Salida de `flutter test` con las pruebas de la sesión 12
+(`-r expanded`, rutas acortadas):
+
+```text
+00:00 +0: test/task_model_test.dart: Task.fromJson convierte completed y completa campos ausentes
+00:00 +1: test/task_model_test.dart: Task.fromJson conserva los campos propios de TaskFlow cuando vienen
+00:00 +2: test/task_model_test.dart: Task.fromJson isCompleted tiene prioridad sobre completed
+00:00 +3: test/task_model_test.dart: Task.fromJson sin estado la tarea queda pendiente
+00:00 +4: test/task_model_test.dart: Task.fromJson un tipo incorrecto en un campo obligatorio falla
+00:00 +5: test/task_model_test.dart: copyWith cambia solo lo indicado
+00:00 +6: test/tasks_view_model_test.dart: Carga lista vacía después de cargar cero tareas
+00:00 +7: test/tasks_view_model_test.dart: Carga un fallo al cargar deja un mensaje de error
+00:00 +8: test/tasks_view_model_test.dart: Carga un TaskFailure llega a la pantalla con su mensaje
+00:00 +9: test/tasks_view_model_test.dart: Carga isLoading se enciende y se apaga, y avisa a la vista
+00:00 +10: test/tasks_view_model_test.dart: Carga reintentar después de un error limpia el mensaje
+00:00 +11: test/tasks_view_model_test.dart: Escrituras crear agrega la tarea al final
+00:00 +12: test/tasks_view_model_test.dart: Escrituras cambiar el estado invierte isCompleted
+00:00 +13: test/tasks_view_model_test.dart: Escrituras editar reemplaza la tarea con el mismo id
+00:00 +14: test/tasks_view_model_test.dart: Escrituras eliminar quita la tarea
+00:00 +15: test/tasks_view_model_test.dart: Escrituras una tarea inexistente no se modifica
+00:00 +16: test/task_widgets_test.dart: Validación del formulario formulario pide un título
+00:01 +17: test/task_widgets_test.dart: Validación del formulario solo espacios cuenta como título vacío
+00:01 +18: test/task_widgets_test.dart: Validación del formulario rechaza un título muy corto
+00:01 +19: test/task_widgets_test.dart: Validación del formulario no deja escribir más de 60 caracteres
+00:01 +20: test/task_widgets_test.dart: Validación del formulario un título válido se guarda y aparece en la lista
+00:01 +21: test/task_widgets_test.dart: Estados de la lista lista muestra estado vacío
+00:01 +22: test/task_widgets_test.dart: Estados de la lista lista muestra las tareas cargadas con su estado
+00:01 +23: test/task_widgets_test.dart: Estados de la lista error de carga → Reintentar → la lista se recupera
+00:01 +24: All tests passed!
+```
+
+Suite completa: `flutter test` → `+55: All tests passed!`

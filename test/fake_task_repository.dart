@@ -6,9 +6,13 @@ class FakeTaskRepository implements TaskRepository {
   FakeTaskRepository(this.tasks);
 
   final List<Task> tasks;
+  int loadCalls = 0;
 
   @override
-  Future<List<Task>> getTasks() async => List<Task>.of(tasks);
+  Future<List<Task>> getTasks() async {
+    loadCalls++;
+    return List<Task>.of(tasks);
+  }
 
   @override
   void save(Task task) {
@@ -43,10 +47,46 @@ class FakeTaskRepository implements TaskRepository {
   }
 }
 
-/// Fake que siempre falla al cargar, para probar el camino de error.
+/// Fake que falla las primeras [failures] cargas con [error] y después
+/// responde normalmente; sirve para probar error → Reintentar → recuperación.
 class FailingTaskRepository extends FakeTaskRepository {
-  FailingTaskRepository() : super([]);
+  FailingTaskRepository({
+    List<Task>? tasks,
+    this.failures = 1 << 30,
+    this.error = const _NoConnection(),
+  }) : super(tasks ?? []);
+
+  final int failures;
+  final Object error;
 
   @override
-  Future<List<Task>> getTasks() async => throw Exception('Sin conexión');
+  Future<List<Task>> getTasks() async {
+    loadCalls++;
+    if (loadCalls <= failures) throw error;
+    return List<Task>.of(tasks);
+  }
 }
+
+class _NoConnection implements Exception {
+  const _NoConnection();
+}
+
+/// Tareas de ejemplo compartidas por las pruebas.
+List<Task> sampleTasks() => [
+  const Task(
+    id: 1,
+    title: 'Estudiar pruebas',
+    description: 'Unitarias y de widgets',
+    priority: 'Alta',
+    isCompleted: false,
+    userId: 1,
+  ),
+  const Task(
+    id: 2,
+    title: 'Subir evidencia',
+    description: '',
+    priority: 'Baja',
+    isCompleted: true,
+    userId: 1,
+  ),
+];
