@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/user_name_view_model.dart';
 import 'task_form_screen.dart';
 import 'tasks_view_model.dart';
 
@@ -11,10 +12,25 @@ class TaskListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<TasksViewModel>();
+    // El saludo es opcional: sin preferencias (por ejemplo, en pruebas que
+    // solo montan la lista) la pantalla funciona igual.
+    final userName = context.watch<UserNameViewModel?>();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis tareas'),
+        title: userName == null || userName.isLoading
+            ? const Text('Mis tareas')
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Mis tareas'),
+                  Text(
+                    'Hola, ${userName.name}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
         actions: [
           IconButton(
             tooltip: 'Actualizar tareas',

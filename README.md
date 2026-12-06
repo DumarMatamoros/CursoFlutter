@@ -320,3 +320,48 @@ Salida de `flutter test` con las pruebas de la sesión 12
 ```
 
 Suite completa: `flutter test` → `+55: All tests passed!`
+
+## Preferencias del usuario
+
+Desde la sesión 13, TaskFlow recuerda el **nombre mostrado** después de
+cerrar y volver a abrir la app. Se abre desde el botón ⚙️ (**Configuración**)
+de la lista.
+
+- **Qué se guarda:** solo el nombre, como texto, con la clave `user_name` del
+  paquete `shared_preferences` (`SharedPreferencesAsync`). Si no hay nada
+  guardado, se usa **Estudiante**.
+- **Preferencia local, no sesión autenticada:** el nombre vive solo en este
+  dispositivo, no se envía a la API y no identifica a nadie. La API de
+  práctica no pide inicio de sesión, así que no hay token. Si una API real lo
+  pidiera, el token iría en almacenamiento seguro, nunca en preferencias
+  simples (tampoco contraseñas).
+- **Dónde se ve:** en **Configuración** el campo **Tu nombre** se llena con lo
+  guardado y abajo aparece "Nombre recordado: …". La lista saluda con
+  "Hola, …" debajo de **Mis tareas**.
+- **Cómo se comparte:** `UserPreferences` (`lib/core/user_preferences.dart`)
+  lee y escribe; `UserNameViewModel` (`lib/core/user_name_view_model.dart`)
+  guarda el nombre en memoria y avisa a la lista y a la configuración, así el
+  saludo cambia apenas se guarda. Si la lectura falla, la app sigue con el
+  nombre inicial.
+- **Validación:** un nombre vacío o solo con espacios no se guarda y el campo
+  muestra "Escribe un nombre para guardarlo."; los espacios sobrantes se
+  quitan.
+- **Pruebas:** `test/user_preferences_test.dart` usa un almacenamiento en
+  memoria (`InMemorySharedPreferencesAsync`) y comprueba el nombre inicial,
+  guardar y recuperar al "reabrir", el nombre vacío, y que guardar en
+  configuración actualice el saludo de la lista.
+
+### Cómo comprobar la persistencia
+
+1. `flutter run` y tocar ⚙️: el campo muestra **Estudiante**.
+2. Escribir un nombre y tocar **Guardar** (aparece "Nombre guardado").
+3. Cerrar la app por completo (Hot Reload no sirve) y abrirla otra vez: la
+   lista dice "Hola, …" y el campo conserva el nombre.
+
+### Evidencia
+
+Capturas en `docs/capturas/sesion-13/`:
+
+| Antes de reiniciar (nombre guardado) | Después de reiniciar (nombre recuperado) |
+|--------------------------------------|------------------------------------------|
+| ![Configuración con el nombre recién guardado](docs/capturas/sesion-13/antes-reinicio.png) | ![Lista que saluda con el nombre tras reabrir la app](docs/capturas/sesion-13/despues-reinicio.png) |
