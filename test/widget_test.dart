@@ -5,6 +5,8 @@ import 'package:taskflow/app/taskflow_app.dart';
 import 'package:taskflow/features/tasks/data/local_task_repository.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
+import 'finders.dart';
+
 Widget buildApp() {
   return ChangeNotifierProvider<TasksViewModel>(
     create: (_) => TasksViewModel(LocalTaskRepository())..loadTasks(),
@@ -18,7 +20,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mis tareas'), findsOneWidget);
-    expect(find.byType(ListTile), findsNWidgets(5));
+    expect(taskTiles, findsNWidgets(5));
   });
 
   testWidgets('Cambiar el estado en el detalle actualiza la lista', (
@@ -27,6 +29,8 @@ void main() {
     await tester.pumpWidget(buildApp());
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Navegar al detalle de la tarea'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Navegar al detalle de la tarea'));
     await tester.pumpAndSettle();
     expect(find.text('Estado: pendiente'), findsOneWidget);

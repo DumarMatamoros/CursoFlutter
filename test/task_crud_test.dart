@@ -10,6 +10,8 @@ import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
+import 'finders.dart';
+
 const serverError = 'El servidor respondió con error 500: inténtalo más tarde.';
 
 /// Repositorio que carga las tareas locales pero falla en toda escritura,
@@ -57,6 +59,9 @@ Future<void> openApp(WidgetTester tester, TaskRepository repository) async {
 }
 
 Future<void> openDetail(WidgetTester tester, String title) async {
+  // Los controles de búsqueda ocupan espacio: se desplaza hasta la tarea.
+  await tester.ensureVisible(find.text(title));
+  await tester.pumpAndSettle();
   await tester.tap(find.text(title));
   await tester.pumpAndSettle();
 }
@@ -86,12 +91,17 @@ void main() {
   group('Crear', () {
     testWidgets('POST correcto agrega la tarea a la lista', (tester) async {
       await openApp(tester, LocalTaskRepository());
-      expect(find.byType(ListTile), findsNWidgets(5));
+      expect(taskTiles, findsNWidgets(5));
 
       await createFromForm(tester, 'Repasar CRUD');
 
       expect(find.text('Tarea creada'), findsOneWidget);
-      expect(find.byType(ListTile), findsNWidgets(6));
+      // La tarea nueva queda al final: se desplaza la lista hasta verla.
+      await tester.scrollUntilVisible(
+        find.text('Repasar CRUD'),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Repasar CRUD'), findsOneWidget);
     });
 
@@ -109,7 +119,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.byType(ListTile), findsNWidgets(5));
+      expect(taskTiles, findsNWidgets(5));
     });
 
     test('Dos POST con id 201 producen ids distintos', () async {
@@ -199,7 +209,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Mis tareas'), findsOneWidget);
-      expect(find.byType(ListTile), findsNWidgets(4));
+      expect(taskTiles, findsNWidgets(4));
       expect(find.text(pendingTitle), findsNothing);
     });
 

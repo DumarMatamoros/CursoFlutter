@@ -6,6 +6,8 @@ import 'package:taskflow/features/tasks/presentation/task_form_screen.dart';
 import 'package:taskflow/features/tasks/presentation/task_list_screen.dart';
 import 'package:taskflow/features/tasks/presentation/tasks_view_model.dart';
 
+import 'finders.dart';
+
 import 'fake_task_repository.dart';
 
 const titleRequired =
@@ -135,7 +137,7 @@ void main() {
       await viewModel.loadTasks();
       await pumpList(tester, viewModel);
 
-      expect(find.byType(ListTile), findsNWidgets(2));
+      expect(taskTiles, findsNWidgets(2));
       expect(find.text('Estudiar pruebas'), findsOneWidget);
       expect(find.text('Prioridad: Alta'), findsOneWidget);
       expect(find.byIcon(Icons.check_circle), findsOneWidget);
@@ -154,13 +156,13 @@ void main() {
       await pumpList(tester, viewModel);
 
       expect(find.text('Ocurrió un problema inesperado.'), findsOneWidget);
-      expect(find.byType(ListTile), findsNothing);
+      expect(taskTiles, findsNothing);
 
       await tester.tap(find.text('Reintentar'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ocurrió un problema inesperado.'), findsNothing);
-      expect(find.byType(ListTile), findsNWidgets(2));
+      expect(taskTiles, findsNWidgets(2));
       expect(repository.loadCalls, 2);
     });
   });
