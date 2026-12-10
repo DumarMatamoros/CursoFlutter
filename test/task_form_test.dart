@@ -121,4 +121,20 @@ void main() {
     expect(find.text('Tarea creada'), findsNothing);
     expect(find.text('Todavía no hay tareas para mostrar.'), findsOneWidget);
   });
+
+  testWidgets('El error del título puede ocupar varias líneas', (tester) async {
+    // Con texto grande (200 % en Android) el mensaje no cabe en una línea.
+    // Por defecto Flutter muestra los errores en una sola línea y los corta
+    // con «…»; el tema de la app permite hasta 3 (errorMaxLines).
+    await openForm(tester);
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+
+    final error = tester.widget<Text>(
+      find.text(
+        'El título es obligatorio: describe la tarea en pocas palabras.',
+      ),
+    );
+    expect(error.maxLines, greaterThan(1));
+  });
 }

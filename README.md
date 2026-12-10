@@ -113,7 +113,7 @@ flutter test
 - `flutter analyze` no muestra errores ni advertencias. Sí muestra 17 avisos
   `info` porque `package:flutter/material.dart` está marcado como obsoleto en
   Flutter 3.50.
-- `flutter test` ejecuta 75 pruebas sin internet, con repositorios falsos.
+- `flutter test` ejecuta 76 pruebas sin internet, con repositorios falsos.
   Detalle en [Pruebas automatizadas](#pruebas-automatizadas).
 
 ### Evidencia de las comprobaciones (sesión 15)
@@ -126,7 +126,7 @@ $ flutter analyze
 17 issues found. (ran in 1.5s)      # 17 info, 0 warning, 0 error
 
 $ flutter test
-00:03 +75: All tests passed!
+00:03 +76: All tests passed!
 ```
 
 ### Lista de verificación antes de entregar
@@ -297,7 +297,8 @@ respondió bien, y si falla se queda abierto con los datos escritos.
   no lo acepta.
 - Volver con la flecha atrás descarta el formulario sin mostrar mensaje.
 - **Pruebas:** `test/task_form_test.dart` comprueba título vacío, título de 2
-  caracteres, formulario válido, fecha opcional y volver sin guardar.
+  caracteres, formulario válido, fecha opcional, volver sin guardar y que el
+  mensaje de error pueda ocupar varias líneas.
 
 ## Crear, editar y eliminar tareas
 
@@ -536,8 +537,16 @@ vuelve a pedir** tareas: `TasksViewModel` conserva la lista original y calcula
 - El estado de cada tarea no depende solo del color verde: el ícono tiene
   etiqueta semántica "Pendiente" o "Completada", y el lector la anuncia junto
   al título.
-- Revisado con texto grande en Android: títulos, mensajes y acciones siguen
-  visibles; la lista se desplaza dentro de un `Expanded` y no se desborda.
+- **Revisado con texto grande en Android** (sesión 15): en el emulador Pixel
+  con el tamaño de fuente al máximo (`font_scale` 2.0) se comprobaron la
+  lista, el detalle, el formulario, el diálogo de editar, la configuración,
+  la búsqueda sin resultados y el error de conexión. Los textos largos pasan a
+  varias líneas, la lista se desplaza dentro de un `Expanded` y no hubo
+  avisos de desbordamiento.
+- **Corregido en esa revisión:** el mensaje de error del título se cortaba con
+  «…» («El título es obligatorio: desc…»), porque Flutter muestra los errores
+  de los campos en una sola línea. El tema (`lib/core/app_theme.dart`) ahora
+  permite hasta 3 líneas (`errorMaxLines`) en todos los campos.
 
 ### Pruebas
 
