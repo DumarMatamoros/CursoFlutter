@@ -132,11 +132,11 @@ $ flutter test
 ### Lista de verificación antes de entregar
 
 - [x] `dart format`, `flutter analyze` y `flutter test` terminan bien.
-- [ ] La app inicia y consulta la API.
-- [ ] Lista y detalle muestran la tarea correcta.
-- [ ] Crear, editar y eliminar muestran éxito o error.
-- [ ] **Reintentar** recupera una carga fallida.
-- [ ] Filtros y preferencias funcionan.
+- [x] La app inicia y consulta la API.
+- [x] Lista y detalle muestran la tarea correcta.
+- [x] Crear, editar y eliminar muestran éxito o error.
+- [x] **Reintentar** recupera una carga fallida.
+- [x] Filtros y preferencias funcionan.
 - [ ] Otra persona instaló y ejecutó la app siguiendo solo este README.
 
 ## Capturas
