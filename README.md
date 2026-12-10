@@ -1,21 +1,132 @@
-# taskflow
+# TaskFlow
 
-A new Flutter project.
+## TaskFlow
 
-## Getting Started
+**Problema:** un estudiante necesita organizar sus actividades académicas y
+saber cuáles le faltan.
 
-This project is a starting point for a Flutter application.
+**Usuario objetivo:** estudiante que planifica sus entregas semanales.
 
-A few resources to get you started if this is your first Flutter project:
+TaskFlow es una app Flutter para Android. Lista las tareas que entrega una API
+de práctica. Permite abrir el detalle de cada tarea, crear, editar, completar y
+eliminar tareas, buscar y filtrar la lista, y recordar el nombre del usuario.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Requisitos
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
-# CursoFlutter
+- [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.50 o superior
+  (canal stable; probado con 3.50.1), que incluye Dart.
+- Android SDK, por ejemplo instalado con Android Studio.
+- Un emulador Android o un teléfono con la depuración USB activada.
+- Conexión a internet: las tareas se descargan de JSONPlaceholder.
+
+Para comprobar que el entorno está listo:
+
+```bash
+flutter doctor
+flutter devices
+```
+
+## Instalación
+
+```bash
+git clone https://github.com/DumarMatamoros/CursoFlutter.git
+cd CursoFlutter
+flutter pub get
+flutter run
+```
+
+Si hay más de un dispositivo conectado, elige uno con `flutter run -d <id>`.
+El id aparece en la salida de `flutter devices`. No hace falta configurar
+claves ni archivos privados, porque la API es pública.
+
+## Arquitectura
+
+Sigue el patrón MVVM, con Provider para el estado y go_router para la
+navegación:
+
+```text
+View → ViewModel → Repository → TaskApiService → API
+```
+
+| Capa | Archivo | Responsabilidad |
+|------|---------|-----------------|
+| Entrada | `lib/main.dart` | Crea el repositorio remoto y registra `TasksViewModel` y `UserNameViewModel` con `MultiProvider`. |
+| App y rutas | `lib/app/taskflow_app.dart` | `MaterialApp.router` y el `GoRouter` con las rutas. |
+| View | `lib/features/tasks/presentation/*_screen.dart` | Pantallas de lista, detalle y formulario. Solo muestran estado y llaman al ViewModel. |
+| ViewModel | `lib/features/tasks/presentation/tasks_view_model.dart` | Lista de tareas, carga, error, guardado y filtros. Avisa a la vista con `notifyListeners`. |
+| Repository | `lib/features/tasks/data/task_repository.dart` | Contrato. `RemoteTaskRepository` lo implementa contra la API; `LocalTaskRepository` usa datos en memoria y sirve para las pruebas. |
+| Servicio | `lib/features/tasks/data/task_api_service.dart` | Peticiones HTTP con Dio. |
+| Modelo | `lib/features/tasks/domain/task.dart` | `Task`, con `fromJson` y `copyWith`. |
+| Núcleo | `lib/core/` | Tema, errores (`TaskFailure`), preferencias del usuario y pantalla de configuración. |
+
+### Rutas
+
+| Ruta | Pantalla | Cómo se llega |
+|------|----------|---------------|
+| `/` | `TaskListScreen` | Al abrir la app. |
+| `/task/:id` | `TaskDetailScreen` | Tocando una tarea de la lista. |
+| `/new` | `TaskFormScreen` | Botón **Nueva tarea**. |
+| `/settings` | `SettingsScreen` | Botón ⚙️ **Configuración**. |
+
+**Por dónde empezar a leer:** `lib/main.dart`, después
+`lib/features/tasks/presentation/task_list_screen.dart` y por último
+`tasks_view_model.dart`.
+
+## API y limitaciones
+
+- **URL base:** `https://jsonplaceholder.typicode.com`. TaskFlow usa el usuario
+  de prueba `2`, que tiene 20 tareas.
+
+| Método | Endpoint | Uso |
+|--------|----------|-----|
+| `GET` | `/todos?userId=2` | Cargar la lista |
+| `POST` | `/todos` | Crear una tarea |
+| `PATCH` | `/todos/:id` | Editar el título o cambiar el estado |
+| `DELETE` | `/todos/:id` | Eliminar una tarea |
+
+- **Campos JSON:** `userId` (`int`), `id` (`int`), `title` (`String`) y
+  `completed` (`bool`).
+
+**Limitaciones conocidas:**
+
+- **Los cambios son simulados.** JSONPlaceholder responde a `POST`, `PATCH` y
+  `DELETE` como si guardara, pero no conserva nada. Al tocar **Actualizar** o
+  reiniciar la app vuelven las 20 tareas originales.
+- La API no tiene descripción ni prioridad. TaskFlow las rellena con valores de
+  ejemplo, y las que escribe el usuario viven solo en memoria.
+- La fecha límite del formulario no se guarda.
+- En el detalle solo se pueden editar el título y el estado.
+- No hay inicio de sesión. El nombre del usuario es una preferencia local.
+
+Los detalles de cada parte están en [API de tareas](#api-de-tareas),
+[Crear, editar y eliminar tareas](#crear-editar-y-eliminar-tareas) y
+[Manejo de errores](#manejo-de-errores).
+
+## Pruebas
+
+```bash
+dart format lib test
+flutter analyze
+flutter test
+```
+
+- `flutter analyze` no muestra errores ni advertencias. Sí muestra 17 avisos
+  `info` porque `package:flutter/material.dart` está marcado como obsoleto en
+  Flutter 3.50.
+- `flutter test` ejecuta 75 pruebas sin internet, con repositorios falsos.
+  Detalle en [Pruebas automatizadas](#pruebas-automatizadas).
+
+## Capturas
+
+Capturas en `docs/capturas/sesion-15/`:
+
+| Lista | Detalle | Formulario | Error |
+|-------|---------|------------|-------|
+| ![Lista de tareas](docs/capturas/sesion-15/lista.png) | ![Detalle de una tarea](docs/capturas/sesion-15/detalle.png) | ![Formulario de nueva tarea](docs/capturas/sesion-15/formulario.png) | ![Error de conexión con Reintentar](docs/capturas/sesion-15/error.png) |
+
+Hay más capturas en las secciones de cada funcionalidad.
+
+---
 
 ## Alcance de TaskFlow
 
