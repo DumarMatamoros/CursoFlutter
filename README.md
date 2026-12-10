@@ -1,4 +1,4 @@
-# TaskFlow
+# TaskFlow · Curso Flutter
 
 ## TaskFlow
 
@@ -116,6 +116,29 @@ flutter test
 - `flutter test` ejecuta 75 pruebas sin internet, con repositorios falsos.
   Detalle en [Pruebas automatizadas](#pruebas-automatizadas).
 
+### Evidencia de las comprobaciones (sesión 15)
+
+```text
+$ dart format lib test
+Formatted 29 files (0 changed) in 0.07 seconds.
+
+$ flutter analyze
+17 issues found. (ran in 1.5s)      # 17 info, 0 warning, 0 error
+
+$ flutter test
+00:03 +75: All tests passed!
+```
+
+### Lista de verificación antes de entregar
+
+- [x] `dart format`, `flutter analyze` y `flutter test` terminan bien.
+- [ ] La app inicia y consulta la API.
+- [ ] Lista y detalle muestran la tarea correcta.
+- [ ] Crear, editar y eliminar muestran éxito o error.
+- [ ] **Reintentar** recupera una carga fallida.
+- [ ] Filtros y preferencias funcionan.
+- [ ] Otra persona instaló y ejecutó la app siguiendo solo este README.
+
 ## Capturas
 
 Capturas en `docs/capturas/sesion-15/`:
@@ -163,9 +186,13 @@ prioridad todavía no se pueden editar.
 | `description` | `String` | Información completa para el detalle          |
 | `priority`    | `String` | Alta, Media o Baja                            |
 | `isCompleted` | `bool`   | `true` = completada, `false` = pendiente      |
-| `userId`      | `int`    | Propietario (usuario de prueba `1`)           |
+| `userId`      | `int`    | Propietario: `2` en la API, `1` en los datos locales |
 
-### Datos de prueba actuales
+### Datos locales de prueba
+
+La app usa la API. Estas cinco tareas son de `LocalTaskRepository`
+(`lib/features/tasks/data/local_task_repository.dart`), y solo las usan
+algunas pruebas automatizadas que no deben depender de internet:
 
 | id | Tarea                            | Prioridad | Estado     |
 |----|----------------------------------|-----------|------------|
@@ -175,30 +202,34 @@ prioridad todavía no se pueden editar.
 | 4  | Mostrar listado local de tareas  | Media     | Completada |
 | 5  | Navegar al detalle de la tarea   | Alta      | Pendiente  |
 
-### Pantallas previstas
+### Pantallas
 
-- **Lista:** tarjetas de tareas y acción para crear.
-- **Detalle:** información completa y acciones para cambiar el estado, editar
-  el título y eliminar.
-- **Formulario:** campos de título, descripción y prioridad.
+- **Lista (`/`):** saludo, buscador y filtro, tarjetas de tareas y el botón
+  **Nueva tarea**.
+- **Detalle (`/task/:id`):** información completa y acciones para cambiar el
+  estado, editar el título y eliminar.
+- **Formulario (`/new`):** campos de título, descripción, prioridad y una
+  fecha límite opcional.
+- **Configuración (`/settings`):** nombre mostrado del usuario.
 
 ### Requisitos no funcionales
 
 - La navegación debe tener textos comprensibles.
-- Un id inexistente debe mostrar un mensaje en vez de cerrar la app.
+- Un id inexistente debe mostrar un mensaje en vez de cerrar la app. El detalle
+  muestra "No se encontró esta tarea.".
 
-### Contrato de API que necesitaremos
+### Del contrato inicial a la API real
 
-| Método   | Ruta         | Operación          |
-|----------|--------------|--------------------|
-| `GET`    | `/tasks`     | Listar tareas      |
-| `GET`    | `/tasks/:id` | Consultar detalle  |
-| `POST`   | `/tasks`     | Crear tarea        |
-| `PATCH`  | `/tasks/:id` | Actualizar tarea   |
-| `DELETE` | `/tasks/:id` | Eliminar tarea     |
+Al planificar se definió un contrato genérico (`/tasks`). La API elegida,
+JSONPlaceholder, usa `/todos`:
 
-La API concreta se elegirá después. Estas rutas son requisitos, no
-direcciones de un servidor ya conectado.
+| Contrato inicial    | API real            | Estado |
+|---------------------|---------------------|--------|
+| `GET /tasks`        | `GET /todos?userId=2` | Implementado |
+| `GET /tasks/:id`    | —                   | No hace falta: el detalle usa la tarea ya cargada en memoria |
+| `POST /tasks`       | `POST /todos`       | Implementado (simulado por la API) |
+| `PATCH /tasks/:id`  | `PATCH /todos/:id`  | Implementado (simulado por la API) |
+| `DELETE /tasks/:id` | `DELETE /todos/:id` | Implementado (simulado por la API) |
 
 ## API de tareas
 
