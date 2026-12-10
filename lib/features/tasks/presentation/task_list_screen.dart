@@ -96,8 +96,30 @@ class TaskListScreen extends StatelessWidget {
       children: [
         const TaskSearchControls(),
         if (tasks.isEmpty)
+          // Cero coincidencias es distinto de la lista vacía de la API: las
+          // tareas siguen cargadas y basta con limpiar los filtros.
           const Expanded(
-            child: Center(child: Text('No hay resultados para estos filtros.')),
+            child: Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.search_off, size: 48),
+                    SizedBox(height: 16),
+                    Text(
+                      'No hay resultados para estos filtros.',
+                      textAlign: TextAlign.center,
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'Prueba otro texto o toca «Limpiar filtros».',
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           )
         else
           Expanded(
@@ -116,6 +138,11 @@ class TaskListScreen extends StatelessWidget {
                             ? Icons.check_circle
                             : Icons.radio_button_unchecked,
                         color: task.isCompleted ? Colors.green : null,
+                        // El estado no depende solo del color: el lector de
+                        // pantalla lo anuncia con texto.
+                        semanticLabel: task.isCompleted
+                            ? 'Completada'
+                            : 'Pendiente',
                       ),
                       title: Text(task.title),
                       subtitle: Text('Prioridad: ${task.priority}'),

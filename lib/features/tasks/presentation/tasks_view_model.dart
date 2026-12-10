@@ -32,6 +32,9 @@ class TasksViewModel extends ChangeNotifier {
     return matchesText && matchesState;
   }).toList();
 
+  /// `true` si hay texto de búsqueda o está activo «Solo pendientes».
+  bool get hasFilters => query.trim().isNotEmpty || onlyPending;
+
   void setQuery(String value) {
     query = value;
     notifyListeners();

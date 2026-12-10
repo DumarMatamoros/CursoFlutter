@@ -365,3 +365,49 @@ Capturas en `docs/capturas/sesion-13/`:
 | Antes de reiniciar (nombre guardado) | Después de reiniciar (nombre recuperado) |
 |--------------------------------------|------------------------------------------|
 | ![Configuración con el nombre recién guardado](docs/capturas/sesion-13/antes-reinicio.png) | ![Lista que saluda con el nombre tras reabrir la app](docs/capturas/sesion-13/despues-reinicio.png) |
+
+## Buscar y filtrar tareas
+
+La lista tiene arriba un buscador y un filtro de estado. Filtrar **no borra ni
+vuelve a pedir** tareas: `TasksViewModel` conserva la lista original y calcula
+`visibleTasks` a partir de ella.
+
+- **Buscar por título:** compara el texto sin distinguir mayúsculas y sin los
+  espacios sobrantes ("  FLUTTER " encuentra "Estudiar Flutter").
+- **Solo pendientes:** oculta las tareas completadas; se combina con la
+  búsqueda.
+- **Sin resultados:** si nada coincide aparece "No hay resultados para estos
+  filtros." con una pista para limpiarlos. Es distinto del estado "Todavía no
+  hay tareas para mostrar.", que significa que la API no devolvió tareas.
+- **Limpiar filtros:** vacía el campo de búsqueda, apaga "Solo pendientes" y
+  recupera la lista completa. Queda deshabilitado si no hay filtros activos.
+- **Dónde está:** `TaskSearchControls`
+  (`lib/features/tasks/presentation/task_search_controls.dart`) guarda el texto
+  en un `TextEditingController` (se libera en `dispose`), y
+  `TasksViewModel` expone `query`, `onlyPending`, `visibleTasks`, `hasFilters`,
+  `setQuery`, `setOnlyPending` y `clearFilters`.
+
+### Accesibilidad
+
+- Los botones con solo ícono tienen `tooltip` ("Actualizar tareas",
+  "Configuración"), que también leen los lectores de pantalla.
+- El estado de cada tarea no depende solo del color verde: el ícono tiene
+  etiqueta semántica "Pendiente" o "Completada", y el lector la anuncia junto
+  al título.
+- Revisado con texto grande en Android: títulos, mensajes y acciones siguen
+  visibles; la lista se desplaza dentro de un `Expanded` y no se desborda.
+
+### Pruebas
+
+`test/task_search_test.dart` cubre la búsqueda sin distinguir mayúsculas, el
+filtro "Solo pendientes", ambos juntos, cero resultados (sin tocar la lista
+original), el botón "Limpiar filtros" (también que vacíe el campo) y las
+etiquetas accesibles.
+
+### Evidencia
+
+Capturas en `docs/capturas/sesion-14/`:
+
+| Filtros activos | Después de limpiar |
+|-----------------|--------------------|
+| ![Lista filtrada por texto y Solo pendientes](docs/capturas/sesion-14/filtros-activos.png) | ![Lista completa después de Limpiar filtros](docs/capturas/sesion-14/filtros-limpios.png) |

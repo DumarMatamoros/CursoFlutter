@@ -47,12 +47,16 @@ class _TaskSearchControlsState extends State<TaskSearchControls> {
             value: model.onlyPending,
             onChanged: context.read<TasksViewModel>().setOnlyPending,
           ),
-          TextButton(
-            onPressed: () {
-              _search.clear();
-              context.read<TasksViewModel>().clearFilters();
-            },
-            child: const Text('Limpiar filtros'),
+          TextButton.icon(
+            icon: const Icon(Icons.filter_alt_off),
+            // Sin filtros activos no hay nada que limpiar.
+            onPressed: !model.hasFilters
+                ? null
+                : () {
+                    _search.clear();
+                    context.read<TasksViewModel>().clearFilters();
+                  },
+            label: const Text('Limpiar filtros'),
           ),
         ],
       ),
