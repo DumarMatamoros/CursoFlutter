@@ -11,6 +11,9 @@ TaskFlow es una app Flutter para Android. Lista las tareas que entrega una API
 de práctica. Permite abrir el detalle de cada tarea, crear, editar, completar y
 eliminar tareas, buscar y filtrar la lista, y recordar el nombre del usuario.
 
+**Entrega final:** [presentación escrita](docs/entrega-final.md) con capturas,
+arquitectura, API, pruebas y limitaciones.
+
 ## Requisitos
 
 - [Flutter SDK](https://docs.flutter.dev/get-started/install) 3.50 o superior
@@ -38,6 +41,21 @@ flutter run
 Si hay más de un dispositivo conectado, elige uno con `flutter run -d <id>`.
 El id aparece en la salida de `flutter devices`. No hace falta configurar
 claves ni archivos privados, porque la API es pública.
+
+### APK de Android
+
+El APK de la entrega está adjunto a la versión
+[v1.0.0](https://github.com/DumarMatamoros/CursoFlutter/releases/tag/v1.0.0).
+Para generarlo e instalarlo desde el código:
+
+```bash
+flutter build apk --release
+flutter install --release
+```
+
+El archivo queda en `build/app/outputs/flutter-apk/app-release.apk`. Está
+firmado con la clave de depuración: sirve para probar la app, no para
+publicarla en Google Play.
 
 ## Arquitectura
 
